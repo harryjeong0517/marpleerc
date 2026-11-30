@@ -892,6 +892,16 @@ a.ops-v{text-decoration:none;color:var(--marple,#6d28d9)}a.ops-v:hover{text-deco
 .sps-b{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;white-space:nowrap}.sps-b.up{background:#e0f2fe;color:#0369a1}.sps-b.nw{background:#fef3c7;color:#b45309}.sps-b.tbu{background:#f1f5f9;color:#64748b}.sps-b.ok{background:#dcfce7;color:#15803d}.sps-b.ok2{background:#f0fdf4;color:#16a34a;border:1px dashed #86efac}
 .sps-sum b{color:#0f172a}.sps-t td{padding:7px 10px;vertical-align:top}.sps-t td .sub{font-size:11px}
 .vc-logo.dark{background:#111827;border-color:#111827}
+/* p32 zip */
+.zp-h{display:inline-flex;align-items:center;gap:3px;margin-top:5px;border:1px solid var(--border);background:#fff;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:700;color:#475569;cursor:pointer;font-family:inherit;white-space:nowrap}.zp-h:hover{border-color:var(--marple);color:var(--marple)}
+th.h .zp-h{display:flex;margin:6px auto 0;width:max-content}td.l .zp-h.sm{margin-top:4px;font-size:10px}
+.zp-list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.zp-it{display:flex;align-items:center;gap:11px;text-align:left;border:1px solid var(--border);background:#fff;border-radius:11px;padding:10px 13px;cursor:pointer;font-family:inherit;color:inherit}.zp-it:hover:not([disabled]){border-color:var(--marple);background:#faf9ff}.zp-it[disabled]{opacity:.45;cursor:default}
+.zp-it span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zp-it b{font-size:13.5px;overflow-wrap:anywhere}.zp-it small{font-size:11.5px;color:#94a3b8}.zp-it em{font-style:normal;font-size:12px;font-weight:800;color:#475569;white-space:nowrap}.zp-it.zp-all{background:#f8fafc}
+.zp-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+.zp-rc{margin-top:10px}
+.zipprog{position:fixed;right:22px;bottom:22px;z-index:9999;background:#0f172a;color:#fff;border-radius:12px;padding:12px 15px;width:280px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px}.zipprog b{font-size:13px}.zipprog small{font-size:11px;color:#94a3b8}
+.zp-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.zp-bar i{display:block;height:100%;background:#7c5cff;transition:width .2s}
 </style>
 </head>
 <body>
@@ -3849,6 +3859,56 @@ Object.assign(A,{spsApply:async()=>{const T=spsTmp;if(!T)return;const ok=($('#sp
  if(br){const ids=touched.filter(id=>{const r=rowById(id);return r&&r.hpUrl&&(r.brandTmp||!r.brandLogo&&!r.brandColor)});if(ids.length){toast(`${ids.length}곳 로고·색상 가져오는 중…`);let n=0;for(const id of ids){if(await brandFetch(id,true))n++}refresh();toast(`${n} / ${ids.length}곳 로고·색상을 적용했습니다`,'success')}}}});
 /* 스폰서 표에 '세션 정보' 칸 (시트의 세션 정보를 그대로 보관) */
 {const gT=gridTbl;gridTbl=function(rt,cols,rows,o){if(rt==='spn'&&!cols.some(c=>c.k==='sessInfo')){const i=cols.findIndex(c=>c.k==='agNo');cols=cols.slice();cols.splice(i<0?cols.length:i+1,0,C('sessInfo','세션 정보',240,{ty:'long'}))}return gT(rt,cols,rows,o)}}
+/* p32 스폰서 제출 자료 전체 다운로드 (ZIP) */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* 압축 없이(STORE) 묶는 ZIP — 로고·PDF·영상은 이미 압축돼 있어 크기 차이가 거의 없음. 한글 파일명(UTF-8) 지원 */
+function zipBuild(ents){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+ ents.forEach(e=>{const nm=enc.encode(e.name),u=e.data,crc=crc32(u),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,u.length,true);h.setUint32(22,u.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(h.buffer,nm,u);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,u.length,true);c.setUint32(24,u.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+u.length});
+ const cs=cen.reduce((a,b)=>a+(b.byteLength||b.length),0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,ents.length,true);z.setUint16(10,ents.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+ return new Blob([...parts,...cen,z.buffer],{type:'application/zip'})}
+const zSafe=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/\s+/g,' ').trim().slice(0,80)||'이름없음';
+/* 받을 파일 목록 */
+function zipList(rid,sid){const rs=reqs(),sps=sponsors();const out=[];
+ DB.subs.forEach(u=>{if(rid&&u.rid!==rid)return;if(sid&&u.sid!==sid)return;const r=rs.find(x=>x.id===u.rid),s=sps.find(x=>x.id===u.sid);if(!r||!s)return;
+  (u.files||[]).forEach(f=>{if(f.up!=null&&!cachedBlob(f))return;out.push({f,r,s,st:u.status})})});return out}
+function zipName(list,rid,sid){const pj=P(),pn=zSafe(pj&&pj.name||'ERC'),r=rid&&list[0]?list[0].r:null,s=sid&&list[0]?list[0].s:null;return `${pn}_${[r&&zSafe(r.title),s&&zSafe(s.name)].filter(Boolean).join('_')||'스폰서 제출자료 전체'}.zip`}
+const ZIP={busy:false};
+async function zipGo(rid,sid,onlyOk){if(!isStaff())return toast('다운로드 권한이 없습니다','error');if(ZIP.busy)return toast('이미 묶는 중입니다 — 잠시만 기다려 주세요');
+ let list=zipList(rid,sid);if(onlyOk)list=list.filter(x=>x.st==='approved');if(!list.length)return toast(onlyOk?'승인된 파일이 없습니다':'받을 파일이 없습니다');
+ const total=list.reduce((a,x)=>a+(x.f.size||0),0);if(total>1.5*1024**3)return toast('1.5GB가 넘어 한 번에 묶을 수 없습니다 — 요청 항목별로 나눠 받아 주세요','error',8000);
+ if(!Drive.on()&&list.some(x=>!cachedBlob(x.f)))return toast('데모 모드에서는 실제 파일이 없어 묶을 수 없습니다 (서비스 연동 시 동작)','error');
+ ZIP.busy=true;const used=new Set(),ents=[],fails=[];let done=0,bytes=0;const tick=()=>zipProg(done,list.length,bytes,total);tick();
+ const name=x=>{const ext=(x.f.name.match(/\.[^.]+$/)||[''])[0],base=zSafe(x.f.name.replace(/\.[^.]+$/,''));let p=rid&&sid?`${base}${ext}`:rid?`${zSafe(x.s.name)}/${base}${ext}`:sid?`${zSafe(x.r.title)}/${base}${ext}`:`${zSafe(x.r.title)}/${zSafe(x.s.name)}/${base}${ext}`;
+  if(used.has(p.toLowerCase())){const m=p.match(/^(.*?)(\.[^./]+)?$/);let i=2;while(used.has(`${m[1]} (${i})${m[2]||''}`.toLowerCase()))i++;p=`${m[1]} (${i})${m[2]||''}`}used.add(p.toLowerCase());return p};
+ try{let nx=0;const w=async()=>{for(;;){const i=nx++;if(i>=list.length)return;const x=list[i];try{const b=cachedBlob(x.f)||await Drive.blob(x.f);ents[i]={name:name(x),data:new Uint8Array(await b.arrayBuffer())};bytes+=b.size}catch(e){fails.push(x.s.name+' · '+x.f.name)}done++;tick()}};
+  await Promise.all(Array.from({length:Math.min(3,list.length)},w));
+  const ok=ents.filter(Boolean);if(!ok.length)throw new Error('모든 파일을 가져오지 못했습니다');
+  saveBlob(zipBuild(ok),zipName(list,rid,sid));addLog('다운로드',`전체 다운로드 · ${zipName(list,rid,sid)} · ${ok.length}개`);Store.save('다운로드');
+  zipProg(-1);fails.length?toast(`${ok.length}개를 묶었습니다 · ${fails.length}개 실패: ${fails.slice(0,3).join(', ')}${fails.length>3?' …':''}`,'error',10000):toast(`${ok.length}개 파일을 ZIP으로 받았습니다`,'success')}
+ catch(e){zipProg(-1);toast('전체 다운로드에 실패했습니다 — '+(e.message||e),'error')}finally{ZIP.busy=false}}
+function zipProg(d,n,b,t){let el=document.getElementById('zipProg');if(d<0){el&&el.remove();return}
+ if(!el){document.body.insertAdjacentHTML('beforeend','<div id="zipProg" class="zipprog"><b></b><div class="zp-bar"><i></i></div><small></small></div>');el=document.getElementById('zipProg')}
+ el.querySelector('b').textContent=`ZIP으로 묶는 중… ${d} / ${n}개`;el.querySelector('i').style.width=(t?Math.min(100,b/t*100):d/n*100)+'%';el.querySelector('small').textContent=`${fmtSize(b)} / ${fmtSize(t)}`}
+Object.assign(A,{zipAll:()=>zipGo(),zipReq:d=>zipGo(d.rid),zipSp:d=>zipGo(null,d.sid),zipSub:d=>zipGo(d.rid,d.sid),
+ zipPick:()=>{const rs=reqs().filter(r=>r.type==='file'),cnt=rid=>zipList(rid).length,all=zipList().length;
+  modal('제출 자료 전체 다운로드',`<div class="sub" style="margin-bottom:12px">스폰서가 올린 파일을 ZIP 하나로 묶어 받습니다. 요청 항목별로 받으면 <b>스폰서명 폴더</b>로, 전체를 받으면 <b>요청 항목 / 스폰서명</b> 폴더로 정리됩니다.</div>
+   <div class="zp-list"><button class="zp-it zp-all" data-act="zipAll" ${all?'':'disabled'}>${ico('download',16)}<span><b>전체 자료</b><small>모든 요청 항목 · 모든 스폰서</small></span><em>${all}개</em></button>
+   ${rs.map(r=>{const n=cnt(r.id);return `<button class="zp-it" data-act="zipReq" data-rid="${r.id}" ${n?'':'disabled'}>${ico('folder',15)}<span><b>${esc(r.title)}</b><small>${fmtD(r.due)} 마감 · ${zipList(r.id).reduce((a,x)=>a.add(x.s.id),new Set()).size}개 업체</small></span><em>${n}개</em></button>`}).join('')}</div>
+   ${mfoot('<button class="btn" data-act="close">닫기</button>')}`)}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.zp-it[data-act]');if(b&&!b.disabled)setTimeout(()=>closeModal(),0)},true);
+/* 현황 표: 위쪽 버튼 + 요청 항목 머리글마다 ⬇ + 스폰서 줄마다 ⬇ */
+{const vS=vStatus;vStatus=function(v){vS(v);if(!isStaff())return;const fb=v.querySelector('.filter-bar');if(fb&&!fb.querySelector('[data-act="zipPick"]'))fb.insertAdjacentHTML('beforeend',`<button class="btn btn-sm btn-primary" data-act="zipPick">${ico('download',13)}제출 자료 전체 다운로드</button>`);
+ const rs=reqs();v.querySelectorAll('table.mx thead th.h').forEach((th,i)=>{const r=rs[i];if(!r||!zipList(r.id).length)return;th.insertAdjacentHTML('beforeend',`<button class="zp-h" data-act="zipReq" data-rid="${r.id}" title="「${esc(r.title)}」 제출 파일 모두 받기 (ZIP)">${ico('download',12)}전체</button>`)});
+ const sps=sponsors();v.querySelectorAll('table.mx tbody tr').forEach((tr,i)=>{const s=sps[i],td=tr.querySelector('td.l');if(!s||!td||!zipList(null,s.id).length)return;td.insertAdjacentHTML('beforeend',`<button class="zp-h sm" data-act="zipSp" data-sid="${s.id}" title="${esc(s.name)} 제출 파일 모두 받기 (ZIP)">${ico('download',11)}이 업체 전체</button>`)})}}
+/* 제출 파일 창: 파일 2개 이상이면 '모두 받기' */
+{const oS=openSub;openSub=function(rid,sid){oS(rid,sid);if(!isStaff())return;const n=zipList(rid,sid).length;if(n<2)return;const fs=document.querySelector('#mroot .files');if(fs)fs.insertAdjacentHTML('beforebegin',`<div class="zp-sub"><span class="sub">파일 ${n}개</span><button class="btn btn-sm" data-act="zipSub" data-rid="${rid}" data-sid="${sid}">${ico('download',13)}모두 받기 (ZIP)</button></div>`)}}
+/* 요청 항목 카드 */
+{const rC=reqCard;reqCard=function(r,sid){const h=rC(r,sid);if(sid||!isStaff()||r.type!=='file')return h;const n=zipList(r.id).length;if(!n)return h;
+ const btn=`<button class="btn btn-sm zp-rc" data-act="zipReq" data-rid="${r.id}">${ico('download',13)}제출 파일 전체 받기 (${n})</button>`;const i=h.lastIndexOf('</div>');return i<0?h+btn:h.slice(0,i)+btn+h.slice(i)}}
 
 document.addEventListener('change',e=>{const a=e.target.closest('[data-chg]');if(!a)return;
  if(a.dataset.chg==='phs')$('#pnewh').style.display=a.value==='__new'?'block':'none';

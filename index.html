@@ -903,18 +903,19 @@ th.h .zp-h{display:flex;margin:6px auto 0;width:max-content}td.l .zp-h.sm{margin
 .zipprog{position:fixed;right:22px;bottom:22px;z-index:9999;background:#0f172a;color:#fff;border-radius:12px;padding:12px 15px;width:280px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px}.zipprog b{font-size:13px}.zipprog small{font-size:11px;color:#94a3b8}
 .zp-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.zp-bar i{display:block;height:100%;background:#7c5cff;transition:width .2s}
 /* p33 login KV */
-#login-page.kvbg,.mlogin.kvbg{position:relative;overflow:hidden;background:#f3f9fd}
-.kv-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#login-page.kvbg,.mlogin.kvbg{position:relative;overflow:hidden;background:transparent!important}
+.kv-layer{position:fixed;inset:0;z-index:0;background:#f3f9fd;pointer-events:none}.kv-layer.off{display:none}body.kv-on{background:#f3f9fd}body.kv-on #root{position:relative;z-index:1;background:transparent!important}
+.kv-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #login-page.kvbg>form,.mlogin.kvbg>*:not(.kv-bg){position:relative;z-index:1}
 .kv-el{opacity:var(--o);animation:kvIn 2.2s cubic-bezier(.16,1,.3,1) var(--d) both}
 @keyframes kvIn{from{opacity:0;transform:translate(var(--tx),var(--ty))}to{opacity:var(--o);transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){.kv-el{animation:none}}
-#login-page.kvbg .login-card{box-shadow:0 24px 60px rgba(16,94,140,.16),0 2px 6px rgba(16,94,140,.06);border:1px solid rgba(255,255,255,.8);animation:kvCard .9s cubic-bezier(.16,1,.3,1) .35s both}
+#login-page.kvbg .login-card{box-shadow:0 24px 60px rgba(16,94,140,.16),0 2px 6px rgba(16,94,140,.06);border:1px solid rgba(255,255,255,.8)}#login-page.kv-first .login-card,.mlogin.kv-first .mlf{animation:kvCard .9s cubic-bezier(.16,1,.3,1) .35s both}
 @keyframes kvCard{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #login-page.kvbg .login-logo{background:none;padding:6px 0 4px}#login-page.kvbg .login-logo-img{height:34px}
 
-.mlogin.kvbg{align-items:center}.mlogin.kvbg::before{display:none}
-.mlogin.kvbg .mlf{width:calc(100% - 32px);flex:none;min-width:0;box-sizing:border-box;margin:0 16px;padding:26px 22px 20px;background:#fff;border-radius:20px;color:#0f172a;box-shadow:0 20px 50px rgba(16,94,140,.16);animation:kvCard .9s cubic-bezier(.16,1,.3,1) .35s both}
+.mlogin.kvbg{align-items:center;background-image:none!important}.mlogin.kvbg::before{display:none}
+.mlogin.kvbg .mlf{width:calc(100% - 32px);flex:none;min-width:0;box-sizing:border-box;margin:0 16px;padding:26px 22px 20px;background:#fff;border-radius:20px;color:#0f172a;box-shadow:0 20px 50px rgba(16,94,140,.16)}
 .mlogin.kvbg .mlg-logo{filter:none!important;max-height:30px;margin:0 auto 6px;align-self:center}.mlogin.kvbg .mlf small{color:#64748b;text-align:center}.mlogin.kvbg .mlf p{color:#64748b;text-align:center}
 .mlogin.kvbg .mlf input{background:#f8fafc;border:1px solid #e2e8f0;color:#0f172a}.mlogin.kvbg .mlf input::placeholder{color:#94a3b8}
 .mlogin.kvbg .mlerr{color:#dc2626}.mlogin.kvbg .mlfoot,.mlogin.kvbg .mlfoot a{color:#94a3b8}.mlogin.kvbg .mdemo button{border-color:#e2e8f0;color:#334155}
@@ -3942,10 +3943,20 @@ function kvSvg(){const A=-25,rad=A*Math.PI/180,ux=Math.cos(rad),uy=Math.sin(rad)
   <g class="kv-el" style="--tx:0px;--ty:0px;--d:.2s;--o:1"><circle cx="1690" cy="190" r="330" fill="none" stroke="#bfe1f3" stroke-width="1.4"/><circle cx="430" cy="930" r="400" fill="none" stroke="#cfe8f6" stroke-width="1.2"/></g>
   <g class="kv-el" style="--tx:-260px;--ty:120px;--d:.3s;--o:1"><path d="M240 925 L1920 140 M760 925 L1920 385" stroke="#b9def2" stroke-width="1.1" fill="none"/></g>
   ${el}</svg>`}
-const kvMount=(root,sel,logoSel)=>{const pg=root.querySelector(sel);if(!pg||pg.querySelector('.kv-bg'))return;pg.classList.add('kvbg');pg.insertAdjacentHTML('afterbegin',kvSvg());const lg=root.querySelector(logoSel);if(lg)lg.src=LOGO_D};
-const kvMob=()=>{const m=document.querySelector('.mlogin');if(m&&!m.classList.contains('has-kv')){kvMount(document,'.mlogin','.mlogin .mlg-logo');const s=m.querySelector('.kv-bg');if(s)s.setAttribute('preserveAspectRatio','xMinYMid slice')}};
-{const rL=renderLogin;renderLogin=function(){rL.apply(this,arguments);kvMount(document,'#login-page','#login-page .login-logo-img');kvMob()}}
-{const mL=mLogin;mLogin=function(){mL.apply(this,arguments);kvMob()}}
+/* 배경은 body 에 한 번만 깔고 다시 그리지 않음 — 로그인 화면이 두 번 그려져도(서버 동기화 후) 깜빡이지 않게 */
+const KVS={t0:0};
+function kvLayer(on,mob){let L=document.getElementById('kvLayer');
+ if(!on){if(L)L.classList.add('off');document.body.classList.remove('kv-on');return}
+ if(!L){document.body.insertAdjacentHTML('afterbegin',`<div id="kvLayer" class="kv-layer">${kvSvg()}</div>`);L=document.getElementById('kvLayer')}
+ L.classList.remove('off');L.querySelector('svg').setAttribute('preserveAspectRatio',mob?'xMinYMid slice':'xMidYMid slice');document.body.classList.add('kv-on')}
+function kvApply(){const pg=document.querySelector('#login-page'),m=document.querySelector('.mlogin'),mob=!!(m&&!m.classList.contains('has-kv'));const t=pg||(mob?m:null);
+ if(!t){kvLayer(false);return}t.classList.add('kvbg');const now=performance.now();if(!KVS.t0)KVS.t0=now;const el=(now-KVS.t0)/1000;if(el<1.3){t.classList.add('kv-first');const c=t.querySelector('.login-card,.mlf');if(c)c.style.animationDelay=(.35-el).toFixed(3)+'s'}
+ const lg=t.querySelector('.login-logo-img,.mlg-logo');if(lg)lg.src=LOGO_D;kvLayer(true,mob)}
+const kvKeep=()=>{const f=document.getElementById('lf');if(!f)return null;return [...f.querySelectorAll('input')].map(i=>[i.name||i.id||i.type,i.value,document.activeElement===i])};
+const kvBack=v=>{if(!v)return;const f=document.getElementById('lf');if(!f)return;const ins=[...f.querySelectorAll('input')];v.forEach(([k,val,foc],i)=>{const x=ins.find(n=>(n.name||n.id||n.type)===k)||ins[i];if(x){if(val)x.value=val;if(foc)x.focus()}})};
+{const rL=renderLogin;renderLogin=function(){const v=kvKeep();rL.apply(this,arguments);kvBack(v);kvApply()}}
+{const mL=mLogin;mLogin=function(){const v=kvKeep();mL.apply(this,arguments);kvBack(v);kvApply()}}
+{const rA=renderApp;renderApp=function(){rA.apply(this,arguments);if(S.user)kvLayer(false)}}
 
 document.addEventListener('change',e=>{const a=e.target.closest('[data-chg]');if(!a)return;
  if(a.dataset.chg==='phs')$('#pnewh').style.display=a.value==='__new'?'block':'none';

@@ -3748,7 +3748,7 @@ async function iconDigest(src,cors){const im=await imgLoad(src,cors),N=128,cv=do
  let png='';try{png=cv.toDataURL('image/png')}catch(e){}return {png,color}}
 /* 로고가 흰색뿐이거나 비어 있는지 */
 async function brLook(src){try{const im=await imgLoad(src,/^https?:/i.test(src)),N=64,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N).data;let op=0,lt=0;
- for(let i=0;i<d.length;i+=4){if(d[i+3]<60)continue;op++;if(d[i]>225&&d[i+1]>225&&d[i+2]>225)lt++}return {blank:op<20,white:op>=20&&lt/op>.82}}catch(e){return null}}
+ let dk=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<60)continue;op++;if(d[i]>225&&d[i+1]>225&&d[i+2]>225)lt++;else if(d[i]+d[i+1]+d[i+2]<600)dk++}const cov=op/(N*N);return {blank:op<20,white:op>=20&&lt/op>.82&&dk/op<.03&&cov<.92}}catch(e){return null}}
 const brHost=u=>{try{return new URL(/^https?:/i.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 /* 사이트 아이콘이 엉뚱한 곳: 아이콘 출처·색상 고정 */
 const BRAND_FIX={'aws.amazon.com':{icon:'https://www.google.com/s2/favicons?domain=aws.amazon.com&sz=128',color:'#ff9900'},'unity.com':{color:'#111111'},'zendesk.kr':{color:'#03363d'},'zendesk.com':{color:'#03363d'}};
@@ -3762,7 +3762,7 @@ async function brandFetch(id,quiet){const r=rowById(id);if(!r||!r.hpUrl||BR.busy
   let png='',col='';if(icon){try{const g=await iconDigest(icon,remote);png=g.png||'';col=g.color}catch(e){}}
   if(!png&&remote)png=fav;
   const color=brUsable(col)?col:brUsable(theme)?theme:(col||theme||'');
-  const rr=rowById(id);if(!rr)return false;const an=png?await brLook(png):null;rr.brandLogo=an&&an.blank?'':(png||'');rr.brandDark=an&&an.white?1:0;rr.brandColor=(fx&&fx.color)||color||'';rr.brandAuto=1;rr.brandTmp=remote?1:0;rr.brandFrom=host;rr.brandAt=Date.now();if(generic&&!col)rr.brandLogo='';
+  const rr=rowById(id);if(!rr)return false;const an=png?await brLook(png):null;rr.brandLogo=an&&an.blank?'':(png||'');rr.brandDark=an&&an.white?1:0;rr.brandDark2=1;rr.brandColor=(fx&&fx.color)||color||'';rr.brandAuto=1;rr.brandTmp=remote?1:0;rr.brandFrom=host;rr.brandAt=Date.now();if(generic&&!col)rr.brandLogo='';
   Store.save('로고·색상');return !!(png||color)}
  catch(e){quiet||toast('홈페이지에서 로고를 가져오지 못했습니다 ('+e.message+')','error');return false}finally{delete BR.busy[id]}}
 /* 홈페이지 URL 바꾸면 자동으로 */
@@ -3773,7 +3773,7 @@ Object.assign(A,{
  brandAll:async()=>{const rs=R('spn').filter(r=>r.hpUrl&&!r.brandLock&&(r.brandTmp||!r.brandLogo&&!r.brandColor));if(!rs.length)return toast('가져올 스폰서가 없습니다 (홈페이지 URL이 있고 아직 로고가 없는 곳만 가져옵니다)');
   let n=0,ok=0;toast(`${rs.length}곳 로고·색상 가져오는 중…`);for(const r of rs){if(await brandFetch(r.id,true))ok++;n++}refresh();toast(`${ok} / ${rs.length}곳 로고·색상을 적용했습니다`,'success');brErrNote()},
  brandUp:d=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*,.svg,.ico';inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;const url=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)});
-  try{const g=await iconDigest(url);const r=rowById(d.id);if(!r)return;r.brandLogo=g.png||url;if(g.color)r.brandColor=g.color;const an=await brLook(r.brandLogo);r.brandDark=an&&an.white?1:0;r.brandLock=1;r.brandTmp=0;r.brandAuto=0;Store.save('로고 직접 등록');refresh();vcRefreshHead(d.id);toast('로고를 등록했습니다 — 이 업체는 홈페이지에서 다시 가져오지 않습니다','success')}catch(e){toast('이미지를 읽지 못했습니다 (PNG·JPG·SVG)','error')}};inp.click()},
+  try{const g=await iconDigest(url);const r=rowById(d.id);if(!r)return;r.brandLogo=g.png||url;if(g.color)r.brandColor=g.color;const an=await brLook(r.brandLogo);r.brandDark=an&&an.white?1:0;r.brandDark2=1;r.brandLock=1;r.brandTmp=0;r.brandAuto=0;Store.save('로고 직접 등록');refresh();vcRefreshHead(d.id);toast('로고를 등록했습니다 — 이 업체는 홈페이지에서 다시 가져오지 않습니다','success')}catch(e){toast('이미지를 읽지 못했습니다 (PNG·JPG·SVG)','error')}};inp.click()},
  brandClr:d=>{const r=rowById(d.id);if(!r)return;r.brandLogo='';r.brandColor='';r.brandAuto=0;r.brandTmp=0;r.brandLock=0;Store.save('로고·색상');refresh();vcRefreshHead(d.id)}});
 document.addEventListener('input',e=>{const a=e.target;if(!a.matches||!a.matches('[data-chg="brandCol"]'))return;const r=rowById(a.dataset.id);if(!r)return;r.brandColor=a.value;r.brandAuto=0;const h=document.querySelector('#mroot .vc-mh');if(h)h.style.setProperty('--bc',a.value)});
 document.addEventListener('change',e=>{const a=e.target;if(a.matches&&a.matches('[data-chg="brandCol"]')){Store.save('로고·색상');refresh()}});
@@ -3795,7 +3795,9 @@ function vcModalHead(r){return `<div class="vc-mh" data-id="${r.id}" style="${r.
  return h}}
 /* 이미 잘못 들어간 AWS 로고 바로잡기 */
 function brFixAll(){let n=0;R('spn').forEach(r=>{if(r.brandLock||r.brandFix||!r.hpUrl)return;const fx=brFixOf(r.hpUrl);if(fx){if(fx.icon)r.brandLogo=fx.icon;r.brandColor=fx.color;r.brandFix=1;r.brandTmp=0;n++}});if(n)Store.save('로고 바로잡기');
- if(!BR.looked){BR.looked=1;const todo=R('spn').filter(r=>r.brandLogo&&r.brandDark==null);if(todo.length)(async()=>{let ch=0;for(const r of todo){const an=await brLook(r.brandLogo);if(!an){r.brandDark=0;continue}if(an.blank){r.brandLogo='';ch++}r.brandDark=an.white?1:0;if(an.white)ch++}Store.save('로고 확인');if(ch)refresh()})()}return n}
+ if(!BR.looked){BR.looked=1;const redo=R('spn').filter(r=>!r.brandLock&&String(r.brandLogo||'').startsWith('data:image/svg+xml;utf8,%3Csvg'));redo.forEach(r=>{r.brandLogo='';r.brandFix=0;r.brandTmp=1;r.brandDark=0});
+  if(redo.length)(async()=>{for(const r of redo)await brandFetch(r.id,true);refresh()})();
+  const todo=R('spn').filter(r=>r.brandLogo&&r.brandDark2==null);if(todo.length)(async()=>{let ch=0;for(const r of todo){const an=await brLook(r.brandLogo);r.brandDark2=1;if(!an){r.brandDark=0;continue}if(an.blank){r.brandLogo='';ch++}const nd=an.white?1:0;if(nd!==(r.brandDark||0))ch++;r.brandDark=nd}Store.save('로고 확인');if(ch)refresh()})()}return n}
 /* 스폰서 도구 줄에 일괄 버튼 */
 {const vS=vSpn;vSpn=function(v){if(isStaff())brFixAll();vS(v);if(!isStaff())return;const t=v.querySelector('.spn-tools');if(t&&!t.querySelector('[data-act="brandAll"]'))t.insertAdjacentHTML('afterbegin',`<button class="btn btn-sm" data-act="brandAll" title="홈페이지 URL이 있는 스폰서의 로고·색상을 한 번에 가져옵니다">${ico('globe',13)}로고·색상 가져오기</button>`);
  const ok=R('spn').filter(r=>r.st==='확정').length,sb=v.querySelector('.filter-bar .sub');if(sb&&!v.querySelector('.spn-okc'))sb.insertAdjacentHTML('afterend',`<span class="spn-okc">${ico('check',12)}확정 ${ok}곳</span>`)}}
